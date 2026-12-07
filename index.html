@@ -77,8 +77,14 @@ textarea{resize:vertical;min-height:80px}
 .form-row{display:flex;gap:12px}
 .form-row>*{flex:1}
 
-.checkboxes{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}
-.checkbox-label{display:flex;align-items:center;gap:6px;font-size:14px;color:#ccc}
+.checkboxes{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;align-items:center}
+.checkbox-label{display:flex;align-items:center;gap:8px;font-size:14px;color:#ccc;cursor:pointer;user-select:none;padding:6px 10px;border-radius:8px;background:#2a2a2a;border:1px solid #333;transition:background .15s,border-color .15s,color .15s}
+.checkbox-label:has(input:checked){background:#1b3a2a;border-color:#69f0ae;color:#69f0ae}
+.checkbox-label input[type="checkbox"]{width:18px;height:18px;accent-color:#69f0ae;cursor:pointer;flex-shrink:0}
+.miniserie-pair{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.miniserie-pair .checkbox-label{min-width:110px;justify-content:flex-start}
+#miniserieFields{margin-top:8px}
+#miniserieFields input[type="number"]{max-width:180px;margin-bottom:0}
 
 .image-preview{width:100px;height:150px;object-fit:cover;border-radius:8px;margin:12px 0;display:none;background:#2a2a2a}
 
@@ -262,13 +268,13 @@ textarea{resize:vertical;min-height:80px}
           <label class="checkbox-label"><input type="checkbox" id="coa"> COA</label>
           <label class="checkbox-label"><input type="checkbox" id="remark"> Remark</label>
           <label class="checkbox-label"><input type="checkbox" id="gradato" onchange="toggleGradazione()"> Gradato</label>
-          <label class="checkbox-label"><input type="checkbox" id="miniserie" onchange="toggleMiniserie()"> Miniserie</label>
+          <div class="miniserie-pair">
+            <label class="checkbox-label"><input type="checkbox" id="miniserie" onchange="toggleMiniserie()"> Miniserie</label>
+            <label class="checkbox-label hidden" id="completaLabel"><input type="checkbox" id="miniserieCompleta"> Completa</label>
+          </div>
         </div>
         <div id="miniserieFields" class="hidden">
-          <div class="form-row" style="align-items:center">
-            <input type="number" id="numeroTotale" placeholder="N. totale numeri" min="0">
-            <label class="checkbox-label" style="margin:0"><input type="checkbox" id="miniserieCompleta"> Completa</label>
-          </div>
+          <input type="number" id="numeroTotale" placeholder="N. totale numeri" min="0">
         </div>
         <textarea id="note" placeholder="Note..." rows="3"></textarea>
         <div id="gradazioneFields" class="hidden">
@@ -321,11 +327,15 @@ const qs = (s) => document.querySelector(s);
 const qsa = (s) => document.querySelectorAll(s);
 
 // ==================== PWA & OFFLINE ====================
-// Register Service Worker
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js')
-    .then(reg => console.log('SW registered:', reg.scope))
-    .catch(err => console.log('SW registration failed:', err));
+// Register Service Worker (safe: evita SecurityError in iframe/sandbox)
+try {
+  if (window.isSecureContext && 'serviceWorker' in navigator && navigator.serviceWorker) {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('SW registered:', reg.scope))
+      .catch(err => console.log('SW registration failed:', err));
+  }
+} catch (err) {
+  console.log('Service Worker non disponibile in questo contesto:', err.message);
 }
 
 // Listen for install prompt
@@ -799,7 +809,7 @@ function resetForm() {
   ['titolo','numero','anno','publisher','disegnatore','disegnatoreCopertina','scrittori','note','votoGradazione','numeroTotale'].forEach(id => qs('#'+id).value = '');
   qs('#categoria').value = 'Comics'; qs('#lingua').value = 'Italiano'; qs('#variant').value = 'Standard'; qs('#stato').value = 'Non Specificato';
   ['firmato','coa','remark','gradato','miniserie','miniserieCompleta'].forEach(id => qs('#'+id).checked = false);
-  qs('#enteGradazione').value = ''; qs('#gradazioneFields').classList.add('hidden'); qs('#miniserieFields').classList.add('hidden');
+  qs('#enteGradazione').value = ''; qs('#gradazioneFields').classList.add('hidden'); qs('#miniserieFields').classList.add('hidden'); qs('#completaLabel').classList.add('hidden');
   qs('#coverInputCamera').value = ''; qs('#coverInputGallery').value = '';
   qs('#imagePreview').style.display = 'none';
   qs('#uploadedImages').innerHTML = '';
@@ -816,7 +826,10 @@ function toggleGradazione() {
 }
 
 function toggleMiniserie() {
-  qs('#miniserieFields').classList.toggle('hidden', !qs('#miniserie').checked);
+  const on = qs('#miniserie').checked;
+  qs('#miniserieFields').classList.toggle('hidden', !on);
+  qs('#completaLabel').classList.toggle('hidden', !on);
+  if (!on) qs('#miniserieCompleta').checked = false;
 }
 
 // ==================== DUPLICA SCHEDA ====================
