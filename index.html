@@ -70,6 +70,7 @@ textarea{resize:vertical;min-height:80px}
 
 .delete-btn{position:absolute;top:8px;right:8px;background:none;border:none;color:#cf6679;font-size:20px;cursor:pointer;padding:4px}
 .edit-btn{right:40px;color:#69f0ae}
+.duplicate-btn{right:72px;color:#69f0ae}
 
 .form-section{background:#1e1e1e;border-radius:12px;padding:20px}
 .form-section h2{color:#69f0ae;margin-bottom:16px;font-size:18px}
@@ -163,6 +164,7 @@ textarea{resize:vertical;min-height:80px}
 .img-broken{background:#2a2a2a;display:flex;align-items:center;justify-content:center;color:#555;font-size:24px}
 </style>
 <base target="_blank">
+<base target="_blank">
 </head>
 <body>
 
@@ -221,6 +223,8 @@ textarea{resize:vertical;min-height:80px}
       <div style="display:flex;gap:8px;margin-bottom:12px">
         <button class="btn btn-secondary btn-small" style="flex:1;margin-top:0" onclick="exportCSV()">&#128190; CSV</button>
         <button class="btn btn-secondary btn-small" style="flex:1;margin-top:0" onclick="exportPDF()">&#128196; PDF</button>
+        <button class="btn btn-secondary btn-small" style="flex:1;margin-top:0" onclick="qs('#csvImportInput').click()">&#128229; Importa</button>
+        <input type="file" id="csvImportInput" accept=".csv,text/csv" class="hidden" onchange="handleImportFile(this)">
       </div>
       <div id="comicList" class="comic-list"></div>
     </div>
@@ -242,6 +246,8 @@ textarea{resize:vertical;min-height:80px}
         </div>
         <input type="text" id="publisher" placeholder="Publisher" autocomplete="off">
         <input type="text" id="disegnatore" placeholder="Disegnatore" autocomplete="off">
+        <input type="text" id="disegnatoreCopertina" placeholder="Disegnatore copertina" autocomplete="off">
+        <input type="text" id="scrittori" placeholder="Scrittori" autocomplete="off">
         <select id="lingua"><option>Italiano</option><option>English</option><option>Altro</option></select>
         <select id="variant"><option>Standard</option><option>Variant</option><option>Virgin</option></select>
         <select id="stato">
@@ -256,6 +262,13 @@ textarea{resize:vertical;min-height:80px}
           <label class="checkbox-label"><input type="checkbox" id="coa"> COA</label>
           <label class="checkbox-label"><input type="checkbox" id="remark"> Remark</label>
           <label class="checkbox-label"><input type="checkbox" id="gradato" onchange="toggleGradazione()"> Gradato</label>
+          <label class="checkbox-label"><input type="checkbox" id="miniserie" onchange="toggleMiniserie()"> Miniserie</label>
+        </div>
+        <div id="miniserieFields" class="hidden">
+          <div class="form-row" style="align-items:center">
+            <input type="number" id="numeroTotale" placeholder="N. totale numeri" min="0">
+            <label class="checkbox-label" style="margin:0"><input type="checkbox" id="miniserieCompleta"> Completa</label>
+          </div>
         </div>
         <textarea id="note" placeholder="Note..." rows="3"></textarea>
         <div id="gradazioneFields" class="hidden">
@@ -396,7 +409,7 @@ function showMainScreen() {
 // ==================== COMICS ====================
 async function loadComics() {
   const { data, error } = await sb.from('fumetti')
-    .select('id,titolo,numero,anno,publisher,disegnatore,lingua,variant,stato,firmato,coa,remark,gradato,voto_gradazione,ente_gradazione,immagine_url,immagini_extra,categoria,note,user_id,created_at')
+    .select('id,titolo,numero,anno,publisher,disegnatore,disegnatore_copertina,scrittori,lingua,variant,stato,firmato,coa,remark,gradato,voto_gradazione,ente_gradazione,immagine_url,immagini_extra,categoria,note,miniserie,numero_totale,miniserie_completa,user_id,created_at')
     .eq('user_id', currentUser.id).order('created_at', { ascending: false });
   if (error) return qs('#comicList').innerHTML = `<div class="empty-state">Errore: ${error.message}</div>`;
   allComics = data || [];
@@ -447,6 +460,11 @@ function buildCard(c) {
   if (c.remark) tags.push('remark');
   if (c.gradato) tags.push('graded');
 
+  const dupBtn = document.createElement('button');
+  dupBtn.className = 'delete-btn duplicate-btn'; dupBtn.innerHTML = '&#10695;'; dupBtn.title = 'Duplica scheda';
+  dupBtn.onclick = () => duplicateComic(c);
+  card.appendChild(dupBtn);
+
   const editBtn = document.createElement('button');
   editBtn.className = 'delete-btn edit-btn'; editBtn.innerHTML = '&#9998;';
   editBtn.onclick = () => editComic(c);
@@ -492,6 +510,9 @@ function buildCard(c) {
     <p>Issue: ${esc(c.numero || '-')} Year: ${esc(c.anno || '-')}</p>
     <p>Publisher: ${esc(c.publisher || '-')}</p>
     <p>Disegnatore: ${esc(c.disegnatore || '-')}</p>
+    <p>Disegnatore cop.: ${esc(c.disegnatore_copertina || '-')}</p>
+    <p>Scrittori: ${esc(c.scrittori || '-')}</p>
+    ${c.miniserie ? `<p>Miniserie: ${esc(c.numero || '-')}/${esc(c.numero_totale || '?')} ${c.miniserie_completa ? '&#9989; Completa' : '&#9203; In corso'}</p>` : ''}
     <p>Tipo: ${esc(c.variant)} ${esc(c.lingua)}</p>
     <p>Stato: ${esc(c.stato)}</p>
     ${c.gradato && c.voto_gradazione ? `<p>Gradato: ${esc(c.voto_gradazione)} (${esc(c.ente_gradazione)})</p>` : ''}
@@ -529,7 +550,7 @@ function searchComics() {
   const q = qs('#searchInput').value.toLowerCase().trim();
   const tipo = qs('#filterTipo').value, lingua = qs('#filterLingua').value, anno = qs('#filterAnno').value, tag = qs('#filterTag').value;
 
-  let f = allComics.filter(c => !q || [c.titolo,c.publisher,c.numero,c.anno,c.disegnatore,c.note].some(v => (v||'').toLowerCase().includes(q)));
+  let f = allComics.filter(c => !q || [c.titolo,c.publisher,c.numero,c.anno,c.disegnatore,c.disegnatore_copertina,c.scrittori,c.note].some(v => (v||'').toLowerCase().includes(q)));
   if (tipo) f = f.filter(c => (c.categoria || 'Comics') === tipo);
   if (lingua) f = f.filter(c => (c.lingua || 'Italiano') === lingua);
   if (anno) f = f.filter(c => c.anno === anno);
@@ -680,6 +701,8 @@ function getComicData() {
     anno: qs('#anno').value.trim(),
     publisher: qs('#publisher').value.trim(),
     disegnatore: qs('#disegnatore').value.trim(),
+    disegnatore_copertina: qs('#disegnatoreCopertina').value.trim(),
+    scrittori: qs('#scrittori').value.trim(),
     categoria: qs('#categoria').value,
     lingua: qs('#lingua').value,
     variant: qs('#variant').value,
@@ -690,6 +713,9 @@ function getComicData() {
     gradato,
     voto_gradazione: gradato ? (qs('#votoGradazione').value.trim() || '') : '',
     ente_gradazione: gradato ? (qs('#enteGradazione').value || '') : '',
+    miniserie: qs('#miniserie').checked,
+    numero_totale: qs('#miniserie').checked ? qs('#numeroTotale').value.trim() : '',
+    miniserie_completa: qs('#miniserie').checked ? qs('#miniserieCompleta').checked : false,
     note: qs('#note').value.trim()
   };
 }
@@ -770,10 +796,10 @@ async function saveComic() {
 }
 
 function resetForm() {
-  ['titolo','numero','anno','publisher','disegnatore','note','votoGradazione'].forEach(id => qs('#'+id).value = '');
+  ['titolo','numero','anno','publisher','disegnatore','disegnatoreCopertina','scrittori','note','votoGradazione','numeroTotale'].forEach(id => qs('#'+id).value = '');
   qs('#categoria').value = 'Comics'; qs('#lingua').value = 'Italiano'; qs('#variant').value = 'Standard'; qs('#stato').value = 'Non Specificato';
-  ['firmato','coa','remark','gradato'].forEach(id => qs('#'+id).checked = false);
-  qs('#enteGradazione').value = ''; qs('#gradazioneFields').classList.add('hidden');
+  ['firmato','coa','remark','gradato','miniserie','miniserieCompleta'].forEach(id => qs('#'+id).checked = false);
+  qs('#enteGradazione').value = ''; qs('#gradazioneFields').classList.add('hidden'); qs('#miniserieFields').classList.add('hidden');
   qs('#coverInputCamera').value = ''; qs('#coverInputGallery').value = '';
   qs('#imagePreview').style.display = 'none';
   qs('#uploadedImages').innerHTML = '';
@@ -787,6 +813,72 @@ function resetForm() {
 
 function toggleGradazione() {
   qs('#gradazioneFields').classList.toggle('hidden', !qs('#gradato').checked);
+}
+
+function toggleMiniserie() {
+  qs('#miniserieFields').classList.toggle('hidden', !qs('#miniserie').checked);
+}
+
+// ==================== DUPLICA SCHEDA ====================
+async function duplicateComic(c) {
+  if (!confirm(`Duplicare la scheda "${c.titolo}"?`)) return;
+  const { id, created_at, user_id, ...rest } = c;
+  const copy = {
+    ...rest,
+    titolo: (c.titolo || 'Senza titolo') + ' (copia)',
+    user_id: currentUser.id
+  };
+  const { error } = await sb.from('fumetti').insert(copy);
+  if (error) return alert('Errore duplicazione: ' + error.message);
+  loadComics();
+}
+
+// ==================== IMPORTA CSV ====================
+async function handleImportFile(input) {
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  const text = await file.text();
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) return alert('Il file CSV sembra vuoto o senza intestazioni.');
+
+  const headers = lines[0].split(';').map(h => h.trim().toLowerCase());
+  const idx = (name) => headers.indexOf(name);
+  if (idx('titolo') === -1) return alert('Colonna "Titolo" non trovata. Usa il formato esportato da Comic-Deck.');
+
+  // [nome colonna CSV, nome colonna DB]
+  const fields = [
+    ['categoria','categoria'],['numero','numero'],['anno','anno'],['publisher','publisher'],
+    ['disegnatore','disegnatore'],['disegnatore copertina','disegnatore_copertina'],['scrittori','scrittori'],
+    ['lingua','lingua'],['variant','variant'],['stato','stato'],
+    ['firmato','firmato'],['coa','coa'],['remark','remark'],['gradato','gradato'],
+    ['voto','voto_gradazione'],['ente','ente_gradazione'],
+    ['miniserie','miniserie'],['n. totale numeri','numero_totale'],['miniserie completa','miniserie_completa'],
+    ['note','note']
+  ];
+  const boolCols = ['firmato','coa','remark','gradato','miniserie','miniserie_completa'];
+
+  let imported = 0, skipped = 0;
+  for (const line of lines.slice(1)) {
+    const cols = line.split(';');
+    const titolo = idx('titolo') < cols.length ? cols[idx('titolo')].trim() : '';
+    if (!titolo) { skipped++; continue; }
+    const row = { titolo, user_id: currentUser.id };
+    for (const [headerName, colName] of fields) {
+      const i = idx(headerName);
+      if (i === -1 || i >= cols.length) continue;
+      const v = cols[i].trim();
+      if (boolCols.includes(colName)) {
+        row[colName] = ['sì','si','true','1','yes'].includes(v.toLowerCase());
+      } else if (v) {
+        row[colName] = v;
+      }
+    }
+    const { error } = await sb.from('fumetti').insert(row);
+    if (error) { console.error('Import riga fallita:', error.message); skipped++; } else imported++;
+  }
+  alert(`Importazione completata:\n✅ ${imported} schede aggiunte\n⚠️ ${skipped} saltate`);
+  loadComics();
 }
 
 // ==================== MODAL GALLERY ====================
@@ -813,7 +905,9 @@ function openModal(c, startIndex = 0) {
     <p><strong style="color:#69f0ae">${esc(c.categoria || 'Comics')}</strong></p>
     <p>Issue: ${esc(c.numero || '-')} | Anno: ${esc(c.anno || '-')}</p>
     <p>Publisher: ${esc(c.publisher || '-')} | Disegnatore: ${esc(c.disegnatore || '-')}</p>
+    <p>Disegnatore cop.: ${esc(c.disegnatore_copertina || '-')} | Scrittori: ${esc(c.scrittori || '-')}</p>
     <p>Tipo: ${esc(c.variant || '-')} | Lingua: ${esc(c.lingua || '-')} | Stato: ${esc(c.stato || '-')}</p>
+    ${c.miniserie ? `<p>Miniserie: ${esc(c.numero || '-')}/${esc(c.numero_totale || '?')} ${c.miniserie_completa ? '&#9989; Completa' : '&#9203; In corso'}</p>` : ''}
     ${c.gradato && c.voto_gradazione ? `<p>Gradato: ${esc(c.voto_gradazione)} (${esc(c.ente_gradazione)})</p>` : ''}
     ${c.note ? `<p style="color:#69f0ae;margin-top:8px;font-style:italic">&#9998; ${esc(c.note)}</p>` : ''}
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${tags.join('')}</div>
@@ -896,6 +990,12 @@ qs('#modalImg')?.addEventListener('touchend', e => {
 function editComic(c) {
   editingId = c.id;
   Object.entries({titolo:c.titolo,numero:c.numero,anno:c.anno,publisher:c.publisher,disegnatore:c.disegnatore,note:c.note}).forEach(([k,v]) => qs('#'+k).value = v || '');
+  qs('#disegnatoreCopertina').value = c.disegnatore_copertina || '';
+  qs('#scrittori').value = c.scrittori || '';
+  qs('#miniserie').checked = c.miniserie || false;
+  toggleMiniserie();
+  qs('#numeroTotale').value = c.numero_totale || '';
+  qs('#miniserieCompleta').checked = c.miniserie_completa || false;
   qs('#categoria').value = c.categoria || 'Comics'; qs('#lingua').value = c.lingua || 'Italiano';
   qs('#variant').value = c.variant || 'Standard'; qs('#stato').value = c.stato || 'Non Specificato';
   ['firmato','coa','remark','gradato'].forEach(k => qs('#'+k).checked = c[k] || false);
@@ -915,7 +1015,7 @@ function editComic(c) {
 
 function markDirty() { formDirty = true; }
 function isFormDirty() {
-  const fields = ['titolo','numero','anno','publisher','disegnatore','note'];
+  const fields = ['titolo','numero','anno','publisher','disegnatore','disegnatoreCopertina','scrittori','note'];
   return formDirty || fields.some(f => qs('#'+f).value.trim());
 }
 function resetFormDirty() { formDirty = false; }
@@ -923,11 +1023,14 @@ function resetFormDirty() { formDirty = false; }
 // ==================== EXPORT ====================
 function exportCSV() {
   if (!allComics.length) return alert('Nessun fumetto da esportare!');
-  const headers = ['Titolo','Categoria','Numero','Anno','Publisher','Disegnatore','Lingua','Variant','Stato','Firmato','COA','Remark','Gradato','Voto','Ente','Note','Immagine','Immagini Extra'];
+  const headers = ['Titolo','Categoria','Numero','Anno','Publisher','Disegnatore','Disegnatore Copertina','Scrittori','Lingua','Variant','Stato','Firmato','COA','Remark','Gradato','Voto','Ente','Miniserie','N. Totale Numeri','Miniserie Completa','Note','Immagine','Immagini Extra'];
   const rows = allComics.map(c => [
     c.titolo||'', c.categoria||'Comics', c.numero||'', c.anno||'', c.publisher||'', c.disegnatore||'',
+    c.disegnatore_copertina||'', c.scrittori||'',
     c.lingua||'', c.variant||'', c.stato||'', c.firmato?'Sì':'No', c.coa?'Sì':'No', c.remark?'Sì':'No',
-    c.gradato?'Sì':'No', c.voto_gradazione||'', c.ente_gradazione||'', (c.note||'').replace(/\n/g,' '),
+    c.gradato?'Sì':'No', c.voto_gradazione||'', c.ente_gradazione||'',
+    c.miniserie?'Sì':'No', c.numero_totale||'', c.miniserie_completa?'Sì':'No',
+    (c.note||'').replace(/\n/g,' '),
     c.immagine_url||'', c.immagini_extra||''
   ].join(';'));
   downloadBlob(new Blob([headers.join(';')+'\n'+rows.join('\n')], {type:'text/csv'}), `comic_deck_${new Date().toISOString().split('T')[0]}.csv`);
@@ -938,7 +1041,7 @@ function exportPDF() {
   const w = window.open('', '_blank');
   if (!w) return alert('Permetti i popup');
   const rows = allComics.map(c => {
-    const tags = [c.firmato&&'Firmato',c.coa&&'COA',c.remark&&'Sketch',c.gradato&&`Gradato ${c.voto_gradazione||''}`].filter(Boolean);
+    const tags = [c.firmato&&'Firmato',c.coa&&'COA',c.remark&&'Sketch',c.gradato&&`Gradato ${c.voto_gradazione||''}`,c.miniserie&&(c.miniserie_completa?'Miniserie completa':'Miniserie')].filter(Boolean);
     const imgCount = getAllImages(c).length;
     return `<tr><td><strong>${esc(c.titolo)}</strong></td><td>${esc(c.categoria||'Comics')}</td><td>${esc(c.numero)}</td><td>${esc(c.anno)}</td><td>${esc(c.publisher)}</td><td>${esc(c.disegnatore)}</td><td>${esc(c.stato)}</td><td>${esc((c.note||'').substring(0,100))}</td><td>${tags.join(' ')}</td><td>${imgCount}</td></tr>`;
   }).join('');
@@ -979,6 +1082,14 @@ function showStats() {
         { label: 'Firmati', value: count(c => c.firmato) },
         { label: 'COA', value: count(c => c.coa) },
         { label: 'Sketch', value: count(c => c.remark) }
+      ]
+    },
+    {
+      title: 'Miniserie',
+      items: [
+        { label: 'Miniserie', value: count(c => c.miniserie) },
+        { label: 'Complete', value: count(c => c.miniserie && c.miniserie_completa) },
+        { label: 'In corso', value: count(c => c.miniserie && !c.miniserie_completa) }
       ]
     }
   ];
