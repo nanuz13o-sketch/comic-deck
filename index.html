@@ -636,9 +636,11 @@ function openGroupModal(g) {
         <div class="gi-sub">${esc(c.publisher || '-')} &middot; ${esc(c.anno || '-')}${c.miniserie_completa ? ' &middot; &#9989; completa' : ''}</div>
       </div>
       <div class="gi-btns">
+        <button data-act="copy">Copia</button>
         <button data-act="edit">Modifica</button>
         <button class="del" data-act="del">Elimina</button>
       </div>`;
+    row.querySelector('[data-act="copy"]').onclick = () => { const id = c.id; closeGroupModal(); duplicateComic(allComics.find(x => x.id === id)); };
     row.querySelector('[data-act="edit"]').onclick = () => { const id = c.id; closeGroupModal(); editComic(allComics.find(x => x.id === id)); };
     row.querySelector('[data-act="del"]').onclick = () => { if (confirm('Eliminare questo albo?')) { const id = c.id, t = c.titolo || ''; closeGroupModal(); deleteComic(id, t); } };
     if (url) row.querySelector('img').onclick = () => { closeGroupModal(); openModal(c); };
