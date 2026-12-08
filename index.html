@@ -79,6 +79,11 @@ textarea{resize:vertical;min-height:80px}
 
 .checkboxes{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}
 .checkbox-label{display:flex;align-items:center;gap:6px;font-size:14px;color:#ccc}
+  .checkbox-label input[type="checkbox"]{
+  accent-color:#69f0ae;
+  width:18px;height:18px;margin:0;
+  flex:0 0 18px;
+}
 
 .image-preview{width:100px;height:150px;object-fit:cover;border-radius:8px;margin:12px 0;display:none;background:#2a2a2a}
 
@@ -292,6 +297,7 @@ textarea{resize:vertical;min-height:80px}
           <label class="checkbox-label"><input type="checkbox" id="remark"> Remark</label>
           <label class="checkbox-label"><input type="checkbox" id="gradato" onchange="toggleGradazione()"> Gradato</label>
           <label class="checkbox-label"><input type="checkbox" id="miniserie" onchange="toggleMiniserie()"> Miniserie</label>
+          <label class="checkbox-label hidden" id="miniserieCompletaLabel"><input type="checkbox" id="miniserieCompleta"> Completa</label>
         </div>
         <div id="miniserieFields" class="hidden">
           <input type="text" id="serie" placeholder="Nome serie / crossover (es. Messiah Complex)" list="serieList" autocomplete="off">
