@@ -307,7 +307,6 @@ textarea{resize:vertical;min-height:80px}
           <label class="checkbox-label"><input type="checkbox" id="remark"> Remark</label>
           <label class="checkbox-label"><input type="checkbox" id="gradato" onchange="toggleGradazione()"> Gradato</label>
           <label class="checkbox-label"><input type="checkbox" id="miniserie" onchange="toggleMiniserie()"> Miniserie</label>
-          <label class="checkbox-label hidden" id="miniserieCompletaLabel"><input type="checkbox" id="miniserieCompleta"> Completa</label>
         </div>
         <div id="miniserieFields" class="hidden">
           <input type="text" id="serie" placeholder="Nome serie / crossover (es. Messiah Complex)" list="serieList" autocomplete="off">
@@ -1032,9 +1031,40 @@ function toggleMiniserie() {
 async function duplicateComic(c) {
   if (!confirm(`Duplicare la scheda "${c.titolo}"?`)) return;
   const { id, created_at, user_id, ...rest } = c;
+
+  // Copia FISICA delle immagini nello storage: ogni copia deve avere file propri,
+  // altrimenti cancellando le immagini in una copia si romperebbero anche le altre.
+  let newCover = c.immagine_url || '';
+  let newExtras = [];
+  const urlMap = new Map();
+  for (const url of getAllImages(c)) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const blob = await res.blob();
+      const origName = extractFileNameFromUrl(url) || 'image.jpg';
+      const ext = origName.includes('.') ? origName.split('.').pop() : 'jpg';
+      const fileName = `${Date.now()}_${Math.random().toString(36).slice(2,11)}.${ext}`;
+      const { error: upErr } = await sb.storage.from('copertine').upload(fileName, blob, { contentType: blob.type || 'image/jpeg' });
+      if (upErr) { console.warn('Copia file fallita:', url, upErr.message); continue; }
+      urlMap.set(url.split('?')[0], sb.storage.from('copertine').getPublicUrl(fileName).data.publicUrl);
+    } catch(e) {
+      console.warn('Copia immagine non riuscita, uso URL originale:', url);
+    }
+  }
+  if (c.immagine_url) newCover = urlMap.get(c.immagine_url.split('?')[0]) || c.immagine_url;
+  if (c.immagini_extra) {
+    try {
+      const extra = typeof c.immagini_extra === 'string' ? JSON.parse(c.immagini_extra) : c.immagini_extra;
+      if (Array.isArray(extra)) newExtras = extra.map(u => urlMap.get(u.split('?')[0]) || u);
+    } catch(e) {}
+  }
+
   const copy = {
     ...rest,
     titolo: (c.titolo || 'Senza titolo') + ' (copia)',
+    immagine_url: newCover,
+    immagini_extra: newExtras.length ? JSON.stringify(newExtras) : null,
     user_id: currentUser.id
   };
   const { error } = await sb.from('fumetti').insert(copy);
