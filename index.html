@@ -77,14 +77,8 @@ textarea{resize:vertical;min-height:80px}
 .form-row{display:flex;gap:12px}
 .form-row>*{flex:1}
 
-.checkboxes{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;align-items:center}
-.checkbox-label{display:flex;align-items:center;gap:8px;font-size:14px;color:#ccc;cursor:pointer;user-select:none;padding:6px 10px;border-radius:8px;background:#2a2a2a;border:1px solid #333;transition:background .15s,border-color .15s,color .15s}
-.checkbox-label:has(input:checked){background:#1b3a2a;border-color:#69f0ae;color:#69f0ae}
-.checkbox-label input[type="checkbox"]{width:18px;height:18px;accent-color:#69f0ae;cursor:pointer;flex-shrink:0}
-.miniserie-pair{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.miniserie-pair .checkbox-label{min-width:110px;justify-content:flex-start}
-#miniserieFields{margin-top:8px}
-#miniserieFields input[type="number"]{max-width:180px;margin-bottom:0}
+.checkboxes{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0}
+.checkbox-label{display:flex;align-items:center;gap:6px;font-size:14px;color:#ccc}
 
 .image-preview{width:100px;height:150px;object-fit:cover;border-radius:8px;margin:12px 0;display:none;background:#2a2a2a}
 
@@ -168,6 +162,35 @@ textarea{resize:vertical;min-height:80px}
 
 /* Image broken placeholder */
 .img-broken{background:#2a2a2a;display:flex;align-items:center;justify-content:center;color:#555;font-size:24px}
+
+/* MINISERIE GROUP */
+.series-card{background:#1e1e1e;border:1px solid #2f6b4f;border-radius:12px;padding:16px;display:flex;gap:16px;align-items:flex-start;cursor:pointer}
+.series-thumb{width:80px;height:120px;object-fit:cover;border-radius:8px;flex-shrink:0;background:#2a2a2a;display:flex;align-items:center;justify-content:center;font-size:32px;color:#555}
+.series-info{flex:1;min-width:0}
+.series-info h3{font-size:16px;color:#69f0ae;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.series-sub{font-size:13px;color:#888;margin-bottom:2px}
+.series-status{font-size:13px;font-weight:700}
+.series-status.complete{color:#69f0ae}
+.series-status.ongoing{color:#ffc107}
+.progress-bar{height:8px;background:#2a2a2a;border-radius:4px;overflow:hidden;margin:8px 0 2px}
+.progress-fill{height:100%;background:#69f0ae;border-radius:4px;transition:width .3s}
+.series-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.series-slot{width:36px;height:52px;border-radius:6px;flex-shrink:0;position:relative;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;overflow:hidden}
+.series-slot.owned{background:#2a2a2a;border:1px solid #333;cursor:pointer;padding:0}
+.series-slot.owned img{width:100%;height:100%;object-fit:cover}
+.series-slot.missing{background:#181818;border:1px dashed #444;color:#555}
+.series-slot .slot-num{position:absolute;bottom:1px;left:1px;background:rgba(0,0,0,.8);color:#fff;font-size:9px;padding:0 3px;border-radius:3px;line-height:1.5}
+.group-count{font-size:11px;color:#888;margin-top:2px}
+
+/* GROUP MODAL */
+.group-issue{display:flex;gap:12px;align-items:center;background:#2a2a2a;border-radius:10px;padding:10px;margin-bottom:8px}
+.group-issue img{width:44px;height:64px;object-fit:cover;border-radius:6px;flex-shrink:0;background:#1e1e1e;cursor:pointer}
+.group-issue .gi-info{flex:1;min-width:0}
+.group-issue .gi-title{font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.group-issue .gi-sub{font-size:12px;color:#888}
+.group-issue .gi-btns{display:flex;gap:6px}
+.group-issue .gi-btns button{background:#333;color:#69f0ae;border:none;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer}
+.group-issue .gi-btns button.del{color:#cf6679}
 </style>
 <base target="_blank">
 <base target="_blank">
@@ -268,13 +291,15 @@ textarea{resize:vertical;min-height:80px}
           <label class="checkbox-label"><input type="checkbox" id="coa"> COA</label>
           <label class="checkbox-label"><input type="checkbox" id="remark"> Remark</label>
           <label class="checkbox-label"><input type="checkbox" id="gradato" onchange="toggleGradazione()"> Gradato</label>
-          <div class="miniserie-pair">
-            <label class="checkbox-label"><input type="checkbox" id="miniserie" onchange="toggleMiniserie()"> Miniserie</label>
-            <label class="checkbox-label hidden" id="completaLabel"><input type="checkbox" id="miniserieCompleta"> Completa</label>
-          </div>
+          <label class="checkbox-label"><input type="checkbox" id="miniserie" onchange="toggleMiniserie()"> Miniserie</label>
         </div>
         <div id="miniserieFields" class="hidden">
-          <input type="number" id="numeroTotale" placeholder="N. totale numeri" min="0">
+          <input type="text" id="serie" placeholder="Nome serie / crossover (es. Messiah Complex)" list="serieList" autocomplete="off">
+          <datalist id="serieList"></datalist>
+          <div class="form-row" style="align-items:center">
+            <input type="number" id="numeroTotale" placeholder="N. totale numeri della miniserie" min="0">
+            <label class="checkbox-label" style="margin:0"><input type="checkbox" id="miniserieCompleta"> Completa</label>
+          </div>
         </div>
         <textarea id="note" placeholder="Note..." rows="3"></textarea>
         <div id="gradazioneFields" class="hidden">
@@ -297,6 +322,15 @@ textarea{resize:vertical;min-height:80px}
         <div id="statsContent"></div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- MODAL GRUPPO MINISERIE -->
+<div id="groupModalOverlay" class="modal-overlay hidden" onclick="closeGroupModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header"><h3 id="groupModalTitle">Serie</h3><button class="modal-close" onclick="closeGroupModal()">&times;</button></div>
+    <div id="groupModalSummary" style="margin-bottom:12px"></div>
+    <div id="groupIssueList"></div>
   </div>
 </div>
 
@@ -327,15 +361,11 @@ const qs = (s) => document.querySelector(s);
 const qsa = (s) => document.querySelectorAll(s);
 
 // ==================== PWA & OFFLINE ====================
-// Register Service Worker (safe: evita SecurityError in iframe/sandbox)
-try {
-  if (window.isSecureContext && 'serviceWorker' in navigator && navigator.serviceWorker) {
-    navigator.serviceWorker.register('sw.js')
-      .then(reg => console.log('SW registered:', reg.scope))
-      .catch(err => console.log('SW registration failed:', err));
-  }
-} catch (err) {
-  console.log('Service Worker non disponibile in questo contesto:', err.message);
+// Register Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js')
+    .then(reg => console.log('SW registered:', reg.scope))
+    .catch(err => console.log('SW registration failed:', err));
 }
 
 // Listen for install prompt
@@ -419,11 +449,12 @@ function showMainScreen() {
 // ==================== COMICS ====================
 async function loadComics() {
   const { data, error } = await sb.from('fumetti')
-    .select('id,titolo,numero,anno,publisher,disegnatore,disegnatore_copertina,scrittori,lingua,variant,stato,firmato,coa,remark,gradato,voto_gradazione,ente_gradazione,immagine_url,immagini_extra,categoria,note,miniserie,numero_totale,miniserie_completa,user_id,created_at')
+    .select('id,titolo,numero,anno,publisher,disegnatore,disegnatore_copertina,scrittori,lingua,variant,stato,firmato,coa,remark,gradato,voto_gradazione,ente_gradazione,immagine_url,immagini_extra,categoria,note,serie,miniserie,numero_totale,miniserie_completa,user_id,created_at')
     .eq('user_id', currentUser.id).order('created_at', { ascending: false });
   if (error) return qs('#comicList').innerHTML = `<div class="empty-state">Errore: ${error.message}</div>`;
   allComics = data || [];
   populateAnnoFilter();
+  updateSerieDatalist();
   renderComics(allComics);
 }
 
@@ -431,7 +462,28 @@ function renderComics(comics) {
   const list = qs('#comicList');
   if (!comics.length) return list.innerHTML = '<div class="empty-state">Nessun fumetto in archivio. Inizia ad aggiungerne uno!</div>';
   list.innerHTML = '';
-  comics.forEach(c => list.appendChild(buildCard(c)));
+
+  // Raggruppa le miniserie per campo "serie"
+  const groups = new Map(), singles = [];
+  comics.forEach(c => {
+    if (c.miniserie && c.serie && c.serie.trim()) {
+      const key = c.serie.trim().toLowerCase();
+      if (!groups.has(key)) groups.set(key, { serie: c.serie.trim(), comics: [] });
+      groups.get(key).comics.push(c);
+    } else singles.push(c);
+  });
+
+  const sortedGroups = [...groups.values()].sort((a,b) => a.serie.localeCompare(b.serie, 'it'));
+  sortedGroups.forEach(g => list.appendChild(buildGroupCard(g)));
+  singles.forEach(c => list.appendChild(buildCard(c)));
+}
+
+function updateSerieDatalist() {
+  const dl = qs('#serieList');
+  if (!dl) return;
+  const names = [...new Set(allComics.filter(c => c.miniserie && c.serie).map(c => c.serie.trim()))]
+    .sort((a,b) => a.localeCompare(b, 'it'));
+  dl.innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
 }
 
 // FIX 1: Deduplica le immagini e gestisce URL non validi
@@ -459,6 +511,134 @@ function getAllImages(c) {
     } catch(e) {}
   }
   return images;
+}
+
+// ==================== MINISERIE: GROUP CARD ====================
+function getIssueNumber(c) { const n = parseInt(c.numero); return isNaN(n) ? null : n; }
+
+function buildGroupCard(g) {
+  const card = document.createElement('div'); card.className = 'series-card';
+
+  const issues = [...g.comics].sort((a,b) => (getIssueNumber(a) ?? 9999) - (getIssueNumber(b) ?? 9999));
+  const total = parseInt(issues.find(c => c.numero_totale)?.numero_totale) || null;
+  const ownedNums = new Set(issues.map(getIssueNumber).filter(n => n !== null));
+  const ownedCount = issues.length;
+  const manualComplete = issues.some(c => c.miniserie_completa);
+  const autoComplete = total !== null && [...Array(total)].every((_,i) => ownedNums.has(i+1));
+  const complete = manualComplete || autoComplete;
+
+  // Copertina: prima immagine del primo numero posseduto
+  const firstImg = getAllImages(issues[0])[0] || null;
+  if (firstImg) {
+    const img = document.createElement('img');
+    img.src = firstImg; img.className = 'series-thumb'; img.loading = 'lazy';
+    img.onerror = function() { this.onerror = null; this.outerHTML = '<div class="series-thumb">&#128214;</div>'; };
+    card.appendChild(img);
+  } else {
+    const ph = document.createElement('div'); ph.className = 'series-thumb'; ph.innerHTML = '&#128214;';
+    card.appendChild(ph);
+  }
+
+  const info = document.createElement('div'); info.className = 'series-info';
+  const pct = total ? Math.round(ownedCount / total * 100) : 0;
+  const missingCount = total ? total - ownedNums.size : 0;
+  info.innerHTML = `
+    <h3>${esc(g.serie)}</h3>
+    <div class="series-sub">Miniserie &middot; ${ownedCount} albi posseduti${total ? ' su ' + total : ''}</div>
+    <div class="series-status ${complete ? 'complete' : 'ongoing'}">${complete ? '&#9989; Completa' : '&#9203; In corso'}${manualComplete && !autoComplete && total ? ' (segnata manualmente)' : ''}</div>
+    ${total ? `<div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>` : ''}
+    ${total ? `<div class="group-count">${pct}% &middot; ${missingCount > 0 ? missingCount + ' numeri mancanti' : 'tutti i numeri presenti'}</div>` : ''}
+  `;
+
+  // Slot numerati: posseduti con thumbnail, mancanti "fantasma"
+  const strip = document.createElement('div'); strip.className = 'series-strip';
+  if (total) {
+    const byNum = new Map();
+    issues.forEach(c => { const n = getIssueNumber(c); if (n !== null && !byNum.has(n)) byNum.set(n, c); });
+    for (let n = 1; n <= total; n++) {
+      const c = byNum.get(n);
+      const slot = document.createElement(c ? 'button' : 'div');
+      slot.className = 'series-slot ' + (c ? 'owned' : 'missing');
+      if (c) {
+        const url = getAllImages(c)[0];
+        slot.innerHTML = `${url ? `<img src="${url}" loading="lazy">` : ''}<span class="slot-num">${n}</span>`;
+        slot.title = `${c.titolo || g.serie} #${n}`;
+        slot.onclick = (e) => { e.stopPropagation(); openModal(c); };
+      } else {
+        slot.textContent = n;
+        slot.title = `Numero ${n} mancante`;
+      }
+      strip.appendChild(slot);
+    }
+  } else {
+    issues.forEach(c => {
+      const url = getAllImages(c)[0];
+      const slot = document.createElement('button');
+      slot.className = 'series-slot owned';
+      slot.innerHTML = `${url ? `<img src="${url}" loading="lazy">` : ''}<span class="slot-num">${esc(c.numero || '?')}</span>`;
+      slot.title = c.titolo || g.serie;
+      slot.onclick = (e) => { e.stopPropagation(); openModal(c); };
+      strip.appendChild(slot);
+    });
+  }
+  info.appendChild(strip);
+  card.appendChild(info);
+
+  // Tap sulla card (fuori dagli slot) apre il modal gruppo
+  card.addEventListener('click', (e) => { if (!e.target.closest('.series-slot')) openGroupModal(g); });
+  return card;
+}
+
+// ==================== MODAL GRUPPO MINISERIE ====================
+let currentGroup = null;
+
+function openGroupModal(g) {
+  currentGroup = g;
+  qs('#groupModalTitle').textContent = g.serie;
+
+  const issues = [...g.comics].sort((a,b) => (getIssueNumber(a) ?? 9999) - (getIssueNumber(b) ?? 9999));
+  const total = parseInt(issues.find(c => c.numero_totale)?.numero_totale) || null;
+  const manualComplete = issues.some(c => c.miniserie_completa);
+  const distinctNums = new Set(issues.map(getIssueNumber).filter(n => n !== null)).size;
+
+  qs('#groupModalSummary').innerHTML = `
+    <p style="color:#888;font-size:13px;margin-bottom:6px">${issues.length} albi posseduti${total ? ' su ' + total + ' &middot; mancano ' + Math.max(0, total - distinctNums) : ''}</p>
+    ${total ? `<div class="progress-bar"><div class="progress-fill" style="width:${Math.round(distinctNums/total*100)}%"></div></div>` : ''}
+    <p style="color:#888;font-size:12px;margin-top:6px">${manualComplete ? '&#9989; Segnata come completa' : '&#9998; Il flag Completa si imposta modificando uno degli albi del gruppo'}</p>
+  `;
+
+  const listEl = qs('#groupIssueList');
+  listEl.innerHTML = '';
+  issues.forEach(c => {
+    const url = getAllImages(c)[0];
+    const row = document.createElement('div');
+    row.className = 'group-issue';
+    row.innerHTML = `
+      ${url ? `<img src="${url}" loading="lazy">` : `<div style="width:44px;height:64px;border-radius:6px;background:#1e1e1e;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#555">&#128214;</div>`}
+      <div class="gi-info">
+        <div class="gi-title">${esc(c.titolo || g.serie)} ${c.numero ? `<span style="color:#69f0ae">#${esc(c.numero)}</span>` : ''}</div>
+        <div class="gi-sub">${esc(c.publisher || '-')} &middot; ${esc(c.anno || '-')}${c.miniserie_completa ? ' &middot; &#9989; completa' : ''}</div>
+      </div>
+      <div class="gi-btns">
+        <button data-act="edit">Modifica</button>
+        <button class="del" data-act="del">Elimina</button>
+      </div>`;
+    row.querySelector('[data-act="edit"]').onclick = () => { const id = c.id; closeGroupModal(); editComic(allComics.find(x => x.id === id)); };
+    row.querySelector('[data-act="del"]').onclick = () => { if (confirm('Eliminare questo albo?')) { const id = c.id, t = c.titolo || ''; closeGroupModal(); deleteComic(id, t); } };
+    if (url) row.querySelector('img').onclick = () => { closeGroupModal(); openModal(c); };
+    listEl.appendChild(row);
+  });
+
+  qs('#groupModalOverlay').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeGroupModal(e) {
+  if (!e || e.target.id === 'groupModalOverlay' || e.target.closest('.modal-close')) {
+    qs('#groupModalOverlay').classList.add('hidden');
+    document.body.style.overflow = '';
+    currentGroup = null;
+  }
 }
 
 function buildCard(c) {
@@ -560,7 +740,7 @@ function searchComics() {
   const q = qs('#searchInput').value.toLowerCase().trim();
   const tipo = qs('#filterTipo').value, lingua = qs('#filterLingua').value, anno = qs('#filterAnno').value, tag = qs('#filterTag').value;
 
-  let f = allComics.filter(c => !q || [c.titolo,c.publisher,c.numero,c.anno,c.disegnatore,c.disegnatore_copertina,c.scrittori,c.note].some(v => (v||'').toLowerCase().includes(q)));
+  let f = allComics.filter(c => !q || [c.titolo,c.publisher,c.numero,c.anno,c.disegnatore,c.disegnatore_copertina,c.scrittori,c.serie,c.note].some(v => (v||'').toLowerCase().includes(q)));
   if (tipo) f = f.filter(c => (c.categoria || 'Comics') === tipo);
   if (lingua) f = f.filter(c => (c.lingua || 'Italiano') === lingua);
   if (anno) f = f.filter(c => c.anno === anno);
@@ -724,6 +904,7 @@ function getComicData() {
     voto_gradazione: gradato ? (qs('#votoGradazione').value.trim() || '') : '',
     ente_gradazione: gradato ? (qs('#enteGradazione').value || '') : '',
     miniserie: qs('#miniserie').checked,
+    serie: qs('#miniserie').checked ? qs('#serie').value.trim() : '',
     numero_totale: qs('#miniserie').checked ? qs('#numeroTotale').value.trim() : '',
     miniserie_completa: qs('#miniserie').checked ? qs('#miniserieCompleta').checked : false,
     note: qs('#note').value.trim()
@@ -806,10 +987,10 @@ async function saveComic() {
 }
 
 function resetForm() {
-  ['titolo','numero','anno','publisher','disegnatore','disegnatoreCopertina','scrittori','note','votoGradazione','numeroTotale'].forEach(id => qs('#'+id).value = '');
+  ['titolo','numero','anno','publisher','disegnatore','disegnatoreCopertina','scrittori','serie','note','votoGradazione','numeroTotale'].forEach(id => qs('#'+id).value = '');
   qs('#categoria').value = 'Comics'; qs('#lingua').value = 'Italiano'; qs('#variant').value = 'Standard'; qs('#stato').value = 'Non Specificato';
   ['firmato','coa','remark','gradato','miniserie','miniserieCompleta'].forEach(id => qs('#'+id).checked = false);
-  qs('#enteGradazione').value = ''; qs('#gradazioneFields').classList.add('hidden'); qs('#miniserieFields').classList.add('hidden'); qs('#completaLabel').classList.add('hidden');
+  qs('#enteGradazione').value = ''; qs('#gradazioneFields').classList.add('hidden'); qs('#miniserieFields').classList.add('hidden');
   qs('#coverInputCamera').value = ''; qs('#coverInputGallery').value = '';
   qs('#imagePreview').style.display = 'none';
   qs('#uploadedImages').innerHTML = '';
@@ -826,10 +1007,7 @@ function toggleGradazione() {
 }
 
 function toggleMiniserie() {
-  const on = qs('#miniserie').checked;
-  qs('#miniserieFields').classList.toggle('hidden', !on);
-  qs('#completaLabel').classList.toggle('hidden', !on);
-  if (!on) qs('#miniserieCompleta').checked = false;
+  qs('#miniserieFields').classList.toggle('hidden', !qs('#miniserie').checked);
 }
 
 // ==================== DUPLICA SCHEDA ====================
@@ -862,7 +1040,7 @@ async function handleImportFile(input) {
   // [nome colonna CSV, nome colonna DB]
   const fields = [
     ['categoria','categoria'],['numero','numero'],['anno','anno'],['publisher','publisher'],
-    ['disegnatore','disegnatore'],['disegnatore copertina','disegnatore_copertina'],['scrittori','scrittori'],
+    ['disegnatore','disegnatore'],['disegnatore copertina','disegnatore_copertina'],['scrittori','scrittori'],['serie','serie'],
     ['lingua','lingua'],['variant','variant'],['stato','stato'],
     ['firmato','firmato'],['coa','coa'],['remark','remark'],['gradato','gradato'],
     ['voto','voto_gradazione'],['ente','ente_gradazione'],
@@ -920,6 +1098,7 @@ function openModal(c, startIndex = 0) {
     <p>Publisher: ${esc(c.publisher || '-')} | Disegnatore: ${esc(c.disegnatore || '-')}</p>
     <p>Disegnatore cop.: ${esc(c.disegnatore_copertina || '-')} | Scrittori: ${esc(c.scrittori || '-')}</p>
     <p>Tipo: ${esc(c.variant || '-')} | Lingua: ${esc(c.lingua || '-')} | Stato: ${esc(c.stato || '-')}</p>
+    ${c.miniserie && c.serie ? `<p>Serie/Crossover: <strong style="color:#69f0ae">${esc(c.serie)}</strong></p>` : ''}
     ${c.miniserie ? `<p>Miniserie: ${esc(c.numero || '-')}/${esc(c.numero_totale || '?')} ${c.miniserie_completa ? '&#9989; Completa' : '&#9203; In corso'}</p>` : ''}
     ${c.gradato && c.voto_gradazione ? `<p>Gradato: ${esc(c.voto_gradazione)} (${esc(c.ente_gradazione)})</p>` : ''}
     ${c.note ? `<p style="color:#69f0ae;margin-top:8px;font-style:italic">&#9998; ${esc(c.note)}</p>` : ''}
@@ -1007,6 +1186,7 @@ function editComic(c) {
   qs('#scrittori').value = c.scrittori || '';
   qs('#miniserie').checked = c.miniserie || false;
   toggleMiniserie();
+  qs('#serie').value = c.serie || '';
   qs('#numeroTotale').value = c.numero_totale || '';
   qs('#miniserieCompleta').checked = c.miniserie_completa || false;
   qs('#categoria').value = c.categoria || 'Comics'; qs('#lingua').value = c.lingua || 'Italiano';
@@ -1028,7 +1208,7 @@ function editComic(c) {
 
 function markDirty() { formDirty = true; }
 function isFormDirty() {
-  const fields = ['titolo','numero','anno','publisher','disegnatore','disegnatoreCopertina','scrittori','note'];
+  const fields = ['titolo','numero','anno','publisher','disegnatore','disegnatoreCopertina','scrittori','serie','note'];
   return formDirty || fields.some(f => qs('#'+f).value.trim());
 }
 function resetFormDirty() { formDirty = false; }
@@ -1036,10 +1216,10 @@ function resetFormDirty() { formDirty = false; }
 // ==================== EXPORT ====================
 function exportCSV() {
   if (!allComics.length) return alert('Nessun fumetto da esportare!');
-  const headers = ['Titolo','Categoria','Numero','Anno','Publisher','Disegnatore','Disegnatore Copertina','Scrittori','Lingua','Variant','Stato','Firmato','COA','Remark','Gradato','Voto','Ente','Miniserie','N. Totale Numeri','Miniserie Completa','Note','Immagine','Immagini Extra'];
+  const headers = ['Titolo','Categoria','Numero','Anno','Publisher','Disegnatore','Disegnatore Copertina','Scrittori','Serie','Lingua','Variant','Stato','Firmato','COA','Remark','Gradato','Voto','Ente','Miniserie','N. Totale Numeri','Miniserie Completa','Note','Immagine','Immagini Extra'];
   const rows = allComics.map(c => [
     c.titolo||'', c.categoria||'Comics', c.numero||'', c.anno||'', c.publisher||'', c.disegnatore||'',
-    c.disegnatore_copertina||'', c.scrittori||'',
+    c.disegnatore_copertina||'', c.scrittori||'', c.serie||'',
     c.lingua||'', c.variant||'', c.stato||'', c.firmato?'Sì':'No', c.coa?'Sì':'No', c.remark?'Sì':'No',
     c.gradato?'Sì':'No', c.voto_gradazione||'', c.ente_gradazione||'',
     c.miniserie?'Sì':'No', c.numero_totale||'', c.miniserie_completa?'Sì':'No',
@@ -1101,6 +1281,7 @@ function showStats() {
       title: 'Miniserie',
       items: [
         { label: 'Miniserie', value: count(c => c.miniserie) },
+        { label: 'Serie/Crossover', value: new Set(allComics.filter(c => c.miniserie && c.serie).map(c => c.serie.trim().toLowerCase())).size },
         { label: 'Complete', value: count(c => c.miniserie && c.miniserie_completa) },
         { label: 'In corso', value: count(c => c.miniserie && !c.miniserie_completa) }
       ]
